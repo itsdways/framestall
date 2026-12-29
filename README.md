@@ -30,3 +30,19 @@ Use the same browser, device, internal render resolution, scene, and input path.
 ## Contribute
 
 Run `node --test` (Node 20+). For bug reports, include browser/version, OS, target FPS, and a minimal reproduction or a trace you are comfortable sharing. Contributions are welcome. [MIT license](LICENSE).
+
+## Compare exported traces
+
+Capture the same scene and controls on the same browser, device, and render settings before and after a change. Export CSV on each run. For a quick demo, the included traces are synthetic:
+
+    node compare.mjs examples/baseline.csv examples/candidate.csv
+
+The default Markdown table is ready to paste into a pull request. Choose budgets to make the comparison fail a CI step, or use `--json` for automation:
+
+    node compare.mjs baseline.csv candidate.csv --max-p95-delta-ms 3 --max-stall-rate-delta 1
+
+Thresholds are optional and are **maximum increases**, not absolute frame budgets. The stall rate is the number of intervals of at least 100 ms divided by recorded minutes; pauses and discarded samples are not in that denominator. Exit 0 means successful report or budgets passed, 1 means a configured threshold was exceeded, and 2 means invalid input. Use several comparable runs and set tolerances; do not gate on unrelated CI hardware, very short samples, or a single cold run. Nothing is uploaded.
+
+### Where this fits
+
+[stats.js](https://github.com/mrdoob/stats.js) and [FPSMeter](https://github.com/darsain/fpsmeter) are useful live monitors. [BrioJS Benchmark](https://github.com/brio-js/benchmark) exports detailed JSON for standardized Brio scenes; [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) automates Lighthouse page audits and performance budgets. FrameStall focuses on a smaller workflow: compare two portable traces from **your own in-game path** without a dashboard, browser-specific trace parser, or a benchmark scene tied to one engine.
