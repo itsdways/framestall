@@ -46,3 +46,27 @@ Thresholds are optional and are **maximum increases**, not absolute frame budget
 ### Where this fits
 
 [stats.js](https://github.com/mrdoob/stats.js) and [FPSMeter](https://github.com/darsain/fpsmeter) are useful live monitors. [BrioJS Benchmark](https://github.com/brio-js/benchmark) exports detailed JSON for standardized Brio scenes; [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) automates Lighthouse page audits and performance budgets. FrameStall focuses on a smaller workflow: compare two portable traces from **your own in-game path** without a dashboard, browser-specific trace parser, or a benchmark scene tied to one engine.
+
+## First use vs repeat
+
+Measure the same player action on its first observed use and subsequent uses in one page session. For example: open the atlas, close it, then reopen it a few times from the same view with the same settings.
+
+```js
+import { timeUse } from './first-use.mjs';
+const trace = [];
+// Call this once per interaction. Resolve when the stage YOU care about is ready.
+const openAtlas = () => timeUse('open atlas', () => openAtlasAndWaitUntilReady(), trace);
+// Export from a dev console or your existing debug UI:
+window.exportActionTimings = () => JSON.stringify(trace, null, 2);
+```
+
+Save the returned JSON to a file, then run:
+
+```sh
+node first-use-cli.mjs examples/first-use.json
+node --test
+```
+
+The synthetic example measures an 88 ms first open, 16 ms and 22 ms repeats (19 ms median), and a 69 ms difference. Reports show individual successful repeats, failed attempts, and inconclusive overlapping or insufficient runs. Exit 0 means a report was generated, not that performance is acceptable; exit 2 indicates invalid input or usage.
+
+“First observed” does not prove an empty cache; keep each fresh page/session in its own file. Do not clear players’ storage. This measures only the operation's declared completion: it does not force a browser paint, synchronize the GPU, or identify shader compilation, network work, main-thread stalls, or other causes. For real interaction-to-visible latency, supply your own consistent app-ready marker and validate it against browser traces. [Three.js #36169](https://github.com/mrdoob/three.js/issues/36169) and [#36123](https://github.com/mrdoob/three.js/issues/36123) motivate measuring transitions rather than just averaging frame rates. Use the separate frame-stall report to inspect dropped-frame patterns.
